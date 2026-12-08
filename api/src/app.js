@@ -11,6 +11,7 @@ const expenseRoutes = require("./routes/expenses");
 const savingsRoutes = require("./routes/savings");
 const dueRoutes = require("./routes/dues");
 const settingsRoutes = require("./routes/settings");
+const summaryRoutes = require("./routes/summary");
 
 const app = express();
 
@@ -54,6 +55,7 @@ app.use("/api/expenses", expenseRoutes);
 app.use("/api/savings", savingsRoutes);
 app.use("/api/dues", dueRoutes);
 app.use("/api/settings", settingsRoutes);
+app.use("/api/summary", summaryRoutes);
 
 // Unknown routes
 app.use((req, res) => {
