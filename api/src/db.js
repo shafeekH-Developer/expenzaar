@@ -1,5 +1,8 @@
 require("dotenv").config();
-const { Pool } = require("pg");
+const { Pool, types } = require("pg");
+
+// Return DATE columns as plain "YYYY-MM-DD" text, not JavaScript Date objects (avoids timezone shifts).
+types.setTypeParser(1082, (value) => value);
 
 if (!process.env.DATABASE_URL) {
   console.error("DATABASE_URL is missing. Copy .env.example to .env and fill it in.");

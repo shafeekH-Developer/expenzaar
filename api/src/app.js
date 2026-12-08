@@ -5,6 +5,12 @@ const cookieParser = require("cookie-parser");
 const rateLimit = require("express-rate-limit");
 const pool = require("./db");
 const authRoutes = require("./routes/auth");
+const incomeRoutes = require("./routes/incomes");
+const billRoutes = require("./routes/bills");
+const expenseRoutes = require("./routes/expenses");
+const savingsRoutes = require("./routes/savings");
+const dueRoutes = require("./routes/dues");
+const settingsRoutes = require("./routes/settings");
 
 const app = express();
 
@@ -42,6 +48,12 @@ app.get("/api/health", async (req, res) => {
 });
 
 app.use("/api/auth", authRoutes);
+app.use("/api/incomes", incomeRoutes);
+app.use("/api/bills", billRoutes);
+app.use("/api/expenses", expenseRoutes);
+app.use("/api/savings", savingsRoutes);
+app.use("/api/dues", dueRoutes);
+app.use("/api/settings", settingsRoutes);
 
 // Unknown routes
 app.use((req, res) => {
