@@ -2,7 +2,7 @@ import os
 
 from flask import Flask, jsonify
 
-from .security import require_key
+from .routes import bp
 
 MIN_KEY_LENGTH = 16
 
@@ -27,10 +27,7 @@ def create_app(test_config=None):
         # No key needed, so Render can check that the service is awake.
         return jsonify(status="ok", service="analytics")
 
-    @app.get("/v1/ping")
-    @require_key
-    def ping():
-        return jsonify(ok=True)
+    app.register_blueprint(bp)
 
     @app.errorhandler(404)
     def not_found(_):
