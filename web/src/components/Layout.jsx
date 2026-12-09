@@ -1,0 +1,71 @@
+import { NavLink, Outlet } from "react-router-dom";
+import { useAuth } from "../auth.jsx";
+import { SummaryProvider, useSummary } from "../summary.jsx";
+import { BellIcon, ChartIcon, HomeIcon, LogoutIcon, PlusIcon, WalletIcon } from "./Icons.jsx";
+
+// The signed-in frame: a header, the current screen, and the tab bar at the bottom.
+export default function Layout() {
+  return (
+    <SummaryProvider>
+      <Frame />
+    </SummaryProvider>
+  );
+}
+
+function Frame() {
+  const { user, logout } = useAuth();
+  const { data } = useSummary();
+  const notes = data ? data.notifications : null;
+
+  return (
+    <div className="shell">
+      <header className="topbar">
+        <div>
+          <p className="topbar-hello">Hello, {user.name.split(" ")[0]}</p>
+        </div>
+        <button className="icon-btn" onClick={logout} aria-label="Log out">
+          <LogoutIcon />
+        </button>
+      </header>
+
+      <main className="screen">
+        <Outlet />
+      </main>
+
+      <nav className="tabbar" aria-label="Main">
+        <Tab to="/" end icon={<HomeIcon />} label="Home" />
+        <Tab to="/charts" icon={<ChartIcon />} label="Charts" />
+        <NavLink to="/add" className="tab-add" aria-label="Add an expense">
+          <PlusIcon />
+        </NavLink>
+        <Tab to="/money" icon={<WalletIcon />} label="Money" />
+        <Tab
+          to="/dues"
+          icon={<BellIcon />}
+          label="Dues"
+          badge={notes ? notes.badgeCount : 0}
+          overdue={notes ? notes.overdueCount > 0 : false}
+        />
+      </nav>
+    </div>
+  );
+}
+
+function Tab({ to, end, icon, label, badge = 0, overdue = false }) {
+  return (
+    <NavLink to={to} end={end} className="tab">
+      <span className="tab-icon">
+        {icon}
+        {badge > 0 && (
+          <span className={`badge ${overdue ? "badge-red" : "badge-amber"}`}>
+            <span aria-hidden="true">{badge > 9 ? "9+" : badge}</span>
+            <span className="sr-only">
+              {badge} {overdue ? "dues need attention, some overdue" : "dues coming up"}
+            </span>
+          </span>
+        )}
+      </span>
+      <span>{label}</span>
+    </NavLink>
+  );
+}

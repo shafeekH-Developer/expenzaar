@@ -1,0 +1,58 @@
+// Helpers for showing money and dates. Money is stored as whole paise (100 paise = 1 rupee).
+
+const pad = (n) => String(n).padStart(2, "0");
+
+// Today's date on THIS device, as YYYY-MM-DD. (toISOString would give the UTC date,
+// which can be yesterday's date for someone in India early in the morning.)
+export function todayLocal() {
+  const d = new Date();
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
+const whole = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 0 });
+const exact = new Intl.NumberFormat("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+// 169600 -> "₹1,696". Whole rupees are rounded down, which is the safe way to show
+// "what you can spend". Use { exact: true } to show paise as well: "₹1,696.00".
+export function rupees(paise, { exact: showPaise = false } = {}) {
+  const negative = paise < 0;
+  const abs = Math.abs(paise);
+  const text = showPaise || (abs > 0 && abs < 100) ? exact.format(abs / 100) : whole.format(Math.floor(abs / 100));
+  return `${negative ? "−" : ""}₹${text}`;
+}
+
+// 12.5 -> "+12.5%", -25 -> "−25%". Nothing when there is no earlier amount to compare with.
+export function changeText(percent) {
+  if (percent === null || percent === undefined || percent === 0) return "";
+  return `${percent > 0 ? "+" : "−"}${Math.abs(percent)}%`;
+}
+
+// 30000 -> "₹300.00 more", -18000 -> "₹180.00 less", 0 -> "Same"
+export function differenceText(paise) {
+  if (paise === 0) return "Same";
+  return `${rupees(Math.abs(paise), { exact: true })} ${paise > 0 ? "more" : "less"}`;
+}
+
+// Is this text a valid amount in rupees? "40", "40.5" and "40.50" are; "4,0", "-5" and "1.234" are not.
+export function isAmount(text, { allowZero = false } = {}) {
+  const value = text.trim();
+  if (!/^\d{1,9}(\.\d{1,2})?$/.test(value)) return false;
+  return allowZero || Number(value) > 0;
+}
+
+// "40.50" -> 4050 paise (only for text that passed isAmount)
+export function toPaise(text) {
+  return Math.round(Number(text.trim()) * 100);
+}
+
+// 4050 -> "40.50", for putting an amount back into a form field or an API call
+export function paiseToInput(paise) {
+  return (paise / 100).toFixed(2);
+}
+
+// 1 -> "1st", 2 -> "2nd", 5 -> "5th", 22 -> "22nd"
+export function ordinal(n) {
+  const mod100 = n % 100;
+  if (mod100 >= 11 && mod100 <= 13) return `${n}th`;
+  return `${n}${{ 1: "st", 2: "nd", 3: "rd" }[n % 10] || "th"}`;
+}
