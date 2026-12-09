@@ -72,3 +72,22 @@ export function prettyDate(text) {
   const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   return `${d} ${months[m - 1]} ${y}`;
 }
+
+// Short label for chart axes. Under 10,000 rupees in full, above that compact: 12500 -> "12.5K".
+export function axisRupees(rupeeValue) {
+  if (rupeeValue < 10000) return whole.format(rupeeValue);
+  if (rupeeValue < 100000) return `${+(rupeeValue / 1000).toFixed(1)}K`;
+  return `${+(rupeeValue / 100000).toFixed(1)}L`;
+}
+
+// "2026-12-09" -> "9 Dec"
+export function shortDate(text) {
+  return prettyDate(text).split(" ").slice(0, 2).join(" ");
+}
+
+// "2026-12" -> "Dec" (or "Dec 2026" with { year: true })
+export function monthName(text, { year = false } = {}) {
+  const [y, m] = text.split("-").map(Number);
+  const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  return year ? `${months[m - 1]} ${y}` : months[m - 1];
+}

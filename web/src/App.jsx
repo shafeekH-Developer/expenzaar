@@ -3,19 +3,10 @@ import { AuthProvider, useAuth } from "./auth.jsx";
 import Layout from "./components/Layout.jsx";
 import AddExpense from "./pages/AddExpense.jsx";
 import Auth from "./pages/Auth.jsx";
+import Charts from "./pages/Charts.jsx";
 import Dues from "./pages/Dues.jsx";
 import Home from "./pages/Home.jsx";
 import Money from "./pages/Money.jsx";
-
-// Screens that are built in the next steps.
-function Soon({ title, text }) {
-  return (
-    <section>
-      <h1 className="screen-title">{title}</h1>
-      <p className="muted">{text}</p>
-    </section>
-  );
-}
 
 function Splash() {
   return <div className="splash" role="status" aria-label="Loading" />;
@@ -44,7 +35,7 @@ export default function App() {
 
         <Route element={<RequireAuth />}>
           <Route index element={<Home />} />
-          <Route path="charts" element={<Soon title="Charts" text="Daily and monthly spending." />} />
+          <Route path="charts" element={<Charts />} />
           <Route path="money" element={<Money />} />
           <Route path="add" element={<AddExpense />} />
           <Route path="dues" element={<Dues />} />
