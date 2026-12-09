@@ -56,3 +56,19 @@ export function ordinal(n) {
   if (mod100 >= 11 && mod100 <= 13) return `${n}th`;
   return `${n}${{ 1: "st", 2: "nd", 3: "rd" }[n % 10] || "th"}`;
 }
+
+// Whole days from one YYYY-MM-DD date to another (negative when `to` is earlier).
+export function daysBetween(from, to) {
+  const asDay = (text) => {
+    const [y, m, d] = text.split("-").map(Number);
+    return Date.UTC(y, m - 1, d) / 86400000;
+  };
+  return Math.round(asDay(to) - asDay(from));
+}
+
+// "2026-12-09" -> "9 Dec 2026"
+export function prettyDate(text) {
+  const [y, m, d] = text.split("-").map(Number);
+  const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  return `${d} ${months[m - 1]} ${y}`;
+}

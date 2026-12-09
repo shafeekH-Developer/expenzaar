@@ -3,6 +3,7 @@ import { AuthProvider, useAuth } from "./auth.jsx";
 import Layout from "./components/Layout.jsx";
 import AddExpense from "./pages/AddExpense.jsx";
 import Auth from "./pages/Auth.jsx";
+import Dues from "./pages/Dues.jsx";
 import Home from "./pages/Home.jsx";
 import Money from "./pages/Money.jsx";
 
@@ -46,7 +47,7 @@ export default function App() {
           <Route path="charts" element={<Soon title="Charts" text="Daily and monthly spending." />} />
           <Route path="money" element={<Money />} />
           <Route path="add" element={<AddExpense />} />
-          <Route path="dues" element={<Soon title="Dues" text="Payments with due dates." />} />
+          <Route path="dues" element={<Dues />} />
         </Route>
 
         <Route path="*" element={<Navigate to="/" replace />} />

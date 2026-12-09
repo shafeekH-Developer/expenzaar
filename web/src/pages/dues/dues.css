@@ -1,0 +1,25 @@
+/* Dues screen */
+
+.due-overdue .row-note,
+.due-overdue .row-amount {
+  color: var(--red);
+}
+
+.due-today .row-note,
+.due-today .row-amount {
+  color: var(--red);
+}
+
+.due-soon .row-note {
+  color: var(--amber);
+}
+
+.due-paid .row-title,
+.due-paid .row-amount {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+
+.due-overdue {
+  border-color: var(--red);
+}
