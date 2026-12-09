@@ -37,7 +37,7 @@ export default function Auth({ mode }) {
 
   return (
     <main className="page auth">
-      <h1 className="brand">Expense Tracker</h1>
+      <h1 className="brand">Expenzaar</h1>
       <p className="tagline">
         {isRegister ? "Create your account." : "Know what you can spend today."}
       </p>
