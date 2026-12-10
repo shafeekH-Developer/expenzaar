@@ -40,6 +40,13 @@ def _bool(value, path, errors):
     return value
 
 
+def _optional_bool(value, path, errors):
+    """A true/false flag that may be left out (then it is false)."""
+    if value is None:
+        return False
+    return _bool(value, path, errors)
+
+
 def _id(value, path, errors):
     if isinstance(value, bool) or not isinstance(value, int) or value < 1:
         errors.append(f"{path}: use a whole number")
@@ -119,6 +126,7 @@ def parse_summary(payload):
             "amountPaise": _paise(e.get("amountPaise"), f"{p}.amountPaise", errors),
             "category": _text(e.get("category"), f"{p}.category", errors, 40),
             "spentOn": _date(e.get("spentOn"), f"{p}.spentOn", errors),
+            "isDue": _optional_bool(e.get("isDue"), f"{p}.isDue", errors),
         },
     )
     dues = _each(

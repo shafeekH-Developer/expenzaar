@@ -41,7 +41,7 @@ router.get(
       ),
       pool.query(`SELECT amount_paise, active FROM bills WHERE user_id = $1`, [req.userId]),
       pool.query(
-        `SELECT amount_paise, category, spent_on FROM expenses
+        `SELECT amount_paise, category, spent_on, due_id FROM expenses
           WHERE user_id = $1 AND spent_on >= $2::date AND spent_on <= $3::date`,
         [req.userId, chartStart, today]
       ),
@@ -74,6 +74,7 @@ router.get(
         amountPaise: Number(r.amount_paise),
         category: r.category,
         spentOn: dateOut(r.spent_on),
+        isDue: r.due_id !== null && r.due_id !== undefined,
       })),
       dues: dues.rows.map((r) => ({
         id: r.id,

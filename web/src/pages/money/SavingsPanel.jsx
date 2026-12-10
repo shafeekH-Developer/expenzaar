@@ -15,7 +15,7 @@ const KINDS = [
 
 export default function SavingsPanel() {
   const { user, updateUser } = useAuth();
-  const { refresh } = useSummary();
+  const { refresh, data: summary } = useSummary();
 
   const [balance, setBalance] = useState(null);
   const [entries, setEntries] = useState([]);
@@ -47,10 +47,18 @@ export default function SavingsPanel() {
     load();
   }, [load]);
 
+  // Part of the savings may be covering this month's overspending. That is only a message:
+  // the saved balance itself changes only when money is added or withdrawn.
+  const covered = summary && summary.budget ? summary.budget.coveredFromSavingsPaise : 0;
+  const left = balance === null ? null : balance - covered;
+
   async function submit(event) {
     event.preventDefault();
     const found = {};
     if (!isAmount(amount)) found.amount = "Enter an amount like 500.";
+    else if (kind === "withdraw" && balance !== null && Math.round(Number(amount) * 100) > balance) {
+      found.amount = `You only have ${rupees(balance, { exact: true })} saved.`;
+    }
     setErrors(found);
     setFormError("");
     if (Object.keys(found).length) return;
@@ -115,6 +123,12 @@ export default function SavingsPanel() {
       <div className="card money-total">
         <p className="money-total-label">Savings balance</p>
         <p className="money-total-amount">{balance === null ? "..." : rupees(balance, { exact: true })}</p>
+        {covered > 0 && (
+          <p className="money-total-note">
+            {rupees(covered, { exact: true })} of it is covering this month's overspending. Left after that:{" "}
+            {rupees(left, { exact: true })}.
+          </p>
+        )}
       </div>
 
       <form className="card form stack-form" onSubmit={submit} noValidate>

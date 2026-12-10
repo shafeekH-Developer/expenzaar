@@ -32,11 +32,14 @@ function validate(b) {
   return { errors, values: { amount, category: category && category.toLowerCase(), note, spentOn } };
 }
 
+// Payments made by marking a due as paid are managed on the Dues screen, so they are not
+// listed here and cannot be edited or deleted here. (See GET /api/history for everything.)
+
 // GET /api/expenses?month=2026-12   or   ?from=2026-12-01&to=2026-12-31   (both optional)
 router.get(
   "/",
   wrap(async (req, res) => {
-    let sql = `SELECT ${COLUMNS} FROM expenses WHERE user_id = $1`;
+    let sql = `SELECT ${COLUMNS} FROM expenses WHERE user_id = $1 AND due_id IS NULL`;
     const params = [req.userId];
     const { month, from, to } = req.query;
 
@@ -84,7 +87,7 @@ router.put(
     const { rows } = await pool.query(
       `UPDATE expenses
           SET amount_paise = $3, category = $4, note = $5, spent_on = $6::date
-        WHERE id = $1 AND user_id = $2
+        WHERE id = $1 AND user_id = $2 AND due_id IS NULL
         RETURNING ${COLUMNS}`,
       [id, req.userId, v.amount, v.category, v.note, v.spentOn]
     );
@@ -99,7 +102,7 @@ router.delete(
   wrap(async (req, res) => {
     const id = idParam(req);
     if (!id) return notFound(res);
-    const { rowCount } = await pool.query("DELETE FROM expenses WHERE id = $1 AND user_id = $2", [
+    const { rowCount } = await pool.query("DELETE FROM expenses WHERE id = $1 AND user_id = $2 AND due_id IS NULL", [
       id,
       req.userId,
     ]);

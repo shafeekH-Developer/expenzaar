@@ -30,6 +30,13 @@ export default function Home() {
   const { budget: b, trends: t } = data;
   const overToday = b.todayLeftPaise < 0;
   const overMonth = b.monthLeftPaise < 0;
+  // Month's money is finished, but savings pay for the extra: a warning, not yet an alarm.
+  const usingSavings = overMonth && b.coveredFromSavingsPaise > 0 && b.uncoveredPaise === 0;
+  // Month's money and savings are both used up: the real overlimit.
+  const overLimit = overMonth && b.uncoveredPaise > 0;
+  const heroStatus = usingSavings ? "amber" : b.todayStatus;
+  const monthStatus = usingSavings ? "amber" : b.monthStatus;
+  const chipWords = (status) => (usingSavings ? "Using savings" : STATUS_WORDS[status]);
 
   return (
     <div className="stack">
@@ -48,10 +55,18 @@ export default function Home() {
       )}
 
       {/* The main number: what is left to spend today. */}
-      <section className={`hero hero-${b.todayStatus}`} aria-live="polite">
+      <section className={`hero hero-${heroStatus}`} aria-live="polite">
         <div className="hero-top">
-          <p className="hero-label">{overToday ? "Over today's limit by" : "You can spend today"}</p>
-          <span className={`chip chip-${b.todayStatus}`}>{STATUS_WORDS[b.todayStatus]}</span>
+          <p className="hero-label">
+            {usingSavings
+              ? "This month's money is finished"
+              : overLimit
+                ? "You are over your limit"
+                : overToday
+                  ? "Over today's limit by"
+                  : "You can spend today"}
+          </p>
+          <span className={`chip chip-${heroStatus}`}>{chipWords(b.todayStatus)}</span>
         </div>
         <p className="hero-amount">
           <AnimatedRupees paise={Math.abs(b.todayLeftPaise)} />
@@ -59,25 +74,31 @@ export default function Home() {
         <Meter
           value={b.spentTodayPaise}
           max={b.dailyLimitPaise}
-          status={b.todayStatus}
+          status={heroStatus}
           label={`Spent ${rupees(b.spentTodayPaise)} of today's limit of ${rupees(b.dailyLimitPaise)}`}
         />
         <p className="hero-sub">
-          Spent {rupees(b.spentTodayPaise, { exact: true })} of {rupees(b.dailyLimitPaise)} today
+          {usingSavings
+            ? `You are now using your savings: ${rupees(b.coveredFromSavingsPaise)} taken so far. Savings left: ${rupees(b.savingsAfterCoverPaise)}.`
+            : overLimit
+              ? `This month's money is used up and your savings cannot cover the rest. You are ${rupees(b.uncoveredPaise)} over.`
+              : `Spent ${rupees(b.spentTodayPaise, { exact: true })} of ${rupees(b.dailyLimitPaise)} today`}
         </p>
       </section>
 
       {/* This month. */}
       <section className="card panel">
         <div className="panel-top">
-          <h2 className="panel-title">{overMonth ? "Over budget this month" : "Left this month"}</h2>
-          <span className={`chip chip-${b.monthStatus}`}>{STATUS_WORDS[b.monthStatus]}</span>
+          <h2 className="panel-title">
+            {usingSavings ? "Taken from your savings" : overMonth ? "Over budget this month" : "Left this month"}
+          </h2>
+          <span className={`chip chip-${monthStatus}`}>{chipWords(b.monthStatus)}</span>
         </div>
         <p className="panel-amount">{rupees(Math.abs(b.monthLeftPaise))}</p>
         <Meter
           value={b.spentMonthPaise}
           max={b.monthAllowancePaise}
-          status={b.monthStatus}
+          status={monthStatus}
           label={`Spent ${rupees(b.spentMonthPaise)} of ${rupees(b.monthAllowancePaise)} this month`}
         />
         <p className="muted panel-sub">
@@ -104,13 +125,14 @@ export default function Home() {
       {/* Overspending: shown only when it happens. */}
       {b.coveredFromSavingsPaise > 0 && (
         <p className="banner banner-amber">
-          {rupees(b.coveredFromSavingsPaise)} of this month's spending is covered from your savings.
-          Savings left: {rupees(b.savingsAfterCoverPaise)}.
+          This month's money is finished, so you are using your savings: {rupees(b.coveredFromSavingsPaise)} of
+          this month's spending is covered from them. Savings left: {rupees(b.savingsAfterCoverPaise)}.
         </p>
       )}
       {b.uncoveredPaise > 0 && (
         <p className="banner banner-red">
-          You are {rupees(b.uncoveredPaise)} over budget and your savings cannot cover it.
+          Over the limit: this month's money and your savings are both used up. You are{" "}
+          {rupees(b.uncoveredPaise)} over budget and your savings cannot cover it.
         </p>
       )}
 

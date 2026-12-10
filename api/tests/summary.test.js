@@ -48,7 +48,7 @@ test("sends this user's figures, and only this user's, to the analytics service 
   expect(sent.today).toBe("2026-12-09");
   expect(sent.incomes).toEqual([{ amountPaise: 500000, receivedOn: "2026-12-01" }]);
   expect(sent.bills).toEqual([{ amountPaise: 400000, active: true }]);
-  expect(sent.expenses).toEqual([{ amountPaise: 4000, category: "tea", spentOn: "2026-12-09" }]);
+  expect(sent.expenses).toEqual([{ amountPaise: 4000, category: "tea", spentOn: "2026-12-09", isDue: false }]);
   expect(sent.dues).toEqual([expect.objectContaining({ title: "Fee", amountPaise: 90000, dueOn: "2026-12-12", paid: false })]);
   expect(JSON.stringify(sent)).not.toMatch(/777|password|email/i);
 });
@@ -73,4 +73,17 @@ test("a down analytics service gives a friendly 502, not a crash", async () => {
   spy.mockRestore();
   expect(res.status).toBe(502);
   expect(res.body.error).toMatch(/not available/i);
+});
+
+test("a paid due is sent as an expense marked isDue", async () => {
+  const { agent } = await signUp(app);
+  const due = await agent.post("/api/dues").send({ title: "Fee", amount: "500", dueOn: "2026-12-12" });
+  await agent.post(`/api/dues/${due.body.due.id}/pay`).send({ paidOn: "2026-12-09" });
+
+  const calls = fakeAnalytics();
+  await agent.get("/api/summary?today=2026-12-09");
+  expect(calls[0].body.expenses).toEqual([
+    { amountPaise: 50000, category: "dues", spentOn: "2026-12-09", isDue: true },
+  ]);
+  expect(calls[0].body.dues).toEqual([]);
 });

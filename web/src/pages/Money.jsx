@@ -3,12 +3,16 @@ import Segmented from "../components/Segmented.jsx";
 import IncomePanel from "./money/IncomePanel.jsx";
 import BillsPanel from "./money/BillsPanel.jsx";
 import SavingsPanel from "./money/SavingsPanel.jsx";
+import GoalsPanel from "./money/GoalsPanel.jsx";
+import HistoryPanel from "./money/HistoryPanel.jsx";
 import "./money/money.css";
 
 const TABS = [
   { value: "income", label: "Income" },
   { value: "bills", label: "Bills" },
   { value: "savings", label: "Savings" },
+  { value: "goals", label: "Goals" },
+  { value: "history", label: "History" },
 ];
 
 export default function Money() {
@@ -23,6 +27,8 @@ export default function Money() {
       {tab === "income" && <IncomePanel />}
       {tab === "bills" && <BillsPanel />}
       {tab === "savings" && <SavingsPanel />}
+      {tab === "goals" && <GoalsPanel />}
+      {tab === "history" && <HistoryPanel />}
     </section>
   );
 }

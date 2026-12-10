@@ -1,73 +1,13 @@
--- Expense tracker database. Safe to run more than once.
 
-CREATE TABLE IF NOT EXISTS users (
-  id                           SERIAL PRIMARY KEY,
-  name                         VARCHAR(80)  NOT NULL,
-  email                        VARCHAR(254) NOT NULL UNIQUE,
-  password_hash                TEXT         NOT NULL,
-  monthly_saving_target_paise  BIGINT       NOT NULL DEFAULT 0 CHECK (monthly_saving_target_paise >= 0),
-  cover_overspend_from_savings BOOLEAN      NOT NULL DEFAULT TRUE,
-  created_at                   TIMESTAMPTZ  NOT NULL DEFAULT now()
+-- Goals: things to save for (a watch, a bike). Savings fill them in order of position.
+-- A goal that is bought takes its price out of savings (a withdraw entry) and keeps bought_on.
+CREATE TABLE IF NOT EXISTS goals (
+  id          SERIAL PRIMARY KEY,
+  user_id     INTEGER      NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  name        VARCHAR(80)  NOT NULL,
+  price_paise BIGINT       NOT NULL CHECK (price_paise > 0),
+  position    INTEGER      NOT NULL,
+  bought_on   DATE,
+  created_at  TIMESTAMPTZ  NOT NULL DEFAULT now()
 );
-
--- Money received: a monthly salary or a daily wage.
-CREATE TABLE IF NOT EXISTS incomes (
-  id           SERIAL PRIMARY KEY,
-  user_id      INTEGER     NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  amount_paise BIGINT      NOT NULL CHECK (amount_paise > 0),
-  kind         VARCHAR(10) NOT NULL CHECK (kind IN ('monthly', 'daily')),
-  source       VARCHAR(80) NOT NULL DEFAULT '',
-  received_on  DATE        NOT NULL,
-  created_at   TIMESTAMPTZ NOT NULL DEFAULT now()
-);
-CREATE INDEX IF NOT EXISTS incomes_user_date ON incomes (user_id, received_on);
-
--- Repeating monthly items: rent, EMI, recharge, subscriptions.
-CREATE TABLE IF NOT EXISTS bills (
-  id           SERIAL PRIMARY KEY,
-  user_id      INTEGER     NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  name         VARCHAR(80) NOT NULL,
-  category     VARCHAR(40) NOT NULL DEFAULT 'other',
-  amount_paise BIGINT      NOT NULL CHECK (amount_paise > 0),
-  due_day      SMALLINT    NOT NULL CHECK (due_day BETWEEN 1 AND 31),
-  active       BOOLEAN     NOT NULL DEFAULT TRUE,
-  created_at   TIMESTAMPTZ NOT NULL DEFAULT now()
-);
-CREATE INDEX IF NOT EXISTS bills_user ON bills (user_id);
-
--- Daily spending: food, tea, dress and so on.
-CREATE TABLE IF NOT EXISTS expenses (
-  id           SERIAL PRIMARY KEY,
-  user_id      INTEGER      NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  amount_paise BIGINT       NOT NULL CHECK (amount_paise > 0),
-  category     VARCHAR(40)  NOT NULL,
-  note         VARCHAR(200) NOT NULL DEFAULT '',
-  spent_on     DATE         NOT NULL,
-  created_at   TIMESTAMPTZ  NOT NULL DEFAULT now()
-);
-CREATE INDEX IF NOT EXISTS expenses_user_date ON expenses (user_id, spent_on);
-
--- Savings: money put in or taken out.
-CREATE TABLE IF NOT EXISTS savings_entries (
-  id           SERIAL PRIMARY KEY,
-  user_id      INTEGER      NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  amount_paise BIGINT       NOT NULL CHECK (amount_paise > 0),
-  kind         VARCHAR(10)  NOT NULL CHECK (kind IN ('deposit', 'withdraw')),
-  note         VARCHAR(200) NOT NULL DEFAULT '',
-  entry_on     DATE         NOT NULL,
-  created_at   TIMESTAMPTZ  NOT NULL DEFAULT now()
-);
-CREATE INDEX IF NOT EXISTS savings_user_date ON savings_entries (user_id, entry_on);
-
--- Dues: one-time payments with a due date (credit card, fee, money owed).
-CREATE TABLE IF NOT EXISTS dues (
-  id           SERIAL PRIMARY KEY,
-  user_id      INTEGER      NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  title        VARCHAR(100) NOT NULL,
-  amount_paise BIGINT       NOT NULL CHECK (amount_paise > 0),
-  due_on       DATE         NOT NULL,
-  paid_at      TIMESTAMPTZ,
-  note         VARCHAR(200) NOT NULL DEFAULT '',
-  created_at   TIMESTAMPTZ  NOT NULL DEFAULT now()
-);
-CREATE INDEX IF NOT EXISTS dues_user_due ON dues (user_id, due_on);
+CREATE INDEX IF NOT EXISTS goals_user ON goals (user_id, position);

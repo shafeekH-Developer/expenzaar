@@ -25,7 +25,7 @@ function level(days) {
 }
 
 export default function Dues() {
-  const { refresh } = useSummary();
+  const { refresh, data: summary } = useSummary();
   const today = todayLocal();
 
   const [title, setTitle] = useState("");
@@ -39,6 +39,7 @@ export default function Dues() {
 
   const [items, setItems] = useState([]);
   const [listError, setListError] = useState("");
+  const [notice, setNotice] = useState("");
 
   const load = useCallback(async () => {
     try {
@@ -94,6 +95,33 @@ export default function Dues() {
     }
   }
 
+  // Paying a due takes the money out of this month. Say where it came from.
+  async function pay(due) {
+    setNotice("");
+    const before = summary && summary.budget;
+    try {
+      await api(`/dues/${due.id}/pay`, { method: "POST", body: { paidOn: today } });
+      const [, fresh] = await Promise.all([load(), refresh()]);
+      let text = `Paid ${due.title}: ${rupees(due.amountPaise, { exact: true })}.`;
+      if (before && fresh && fresh.budget) {
+        const fromSavings = fresh.budget.coveredFromSavingsPaise - before.coveredFromSavingsPaise;
+        const over = fresh.budget.uncoveredPaise - before.uncoveredPaise;
+        if (fromSavings > 0) text += ` ${rupees(fromSavings, { exact: true })} of it came out of your savings.`;
+        if (over > 0) text += ` ${rupees(over, { exact: true })} is more than this month's money.`;
+        if (fromSavings <= 0 && over <= 0) text += " It came out of this month's money.";
+      }
+      setNotice(text);
+    } catch (err) {
+      setListError(err.message);
+    }
+  }
+
+  async function unpay(due) {
+    setNotice("");
+    await act(`/dues/${due.id}/unpay`, { method: "POST" });
+    setNotice(`${due.title} is unpaid again, and its payment was taken out of your history.`);
+  }
+
   const unpaid = items.filter((d) => !d.paid);
   const paid = items.filter((d) => d.paid);
   const unpaidTotal = unpaid.reduce((sum, d) => sum + d.amountPaise, 0);
@@ -143,6 +171,12 @@ export default function Dues() {
         </button>
       </form>
 
+      {notice && (
+        <p className="form-success" role="status">
+          {notice}
+        </p>
+      )}
+
       <h2 className="section-title">Not paid</h2>
       {listError && <p className="form-error">{listError}</p>}
       {!listError && unpaid.length === 0 && <p className="muted">No unpaid dues.</p>}
@@ -160,7 +194,7 @@ export default function Dues() {
               </div>
               <span className="row-amount">{rupees(d.amountPaise, { exact: true })}</span>
               <div className="row-actions">
-                <button type="button" className="row-link" onClick={() => act(`/dues/${d.id}/pay`, { method: "POST" })}>
+                <button type="button" className="row-link" onClick={() => pay(d)}>
                   Mark paid
                 </button>
                 <DeleteButton what={`${d.title} due`} onConfirm={() => act(`/dues/${d.id}`, { method: "DELETE" })} />
@@ -182,7 +216,7 @@ export default function Dues() {
                 </div>
                 <span className="row-amount">{rupees(d.amountPaise, { exact: true })}</span>
                 <div className="row-actions">
-                  <button type="button" className="row-link" onClick={() => act(`/dues/${d.id}/unpay`, { method: "POST" })}>
+                  <button type="button" className="row-link" onClick={() => unpay(d)}>
                     Mark unpaid
                   </button>
                   <DeleteButton what={`${d.title} due`} onConfirm={() => act(`/dues/${d.id}`, { method: "DELETE" })} />

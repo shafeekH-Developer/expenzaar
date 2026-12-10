@@ -13,7 +13,7 @@ const KINDS = [
 ];
 
 export default function IncomePanel() {
-  const { refresh } = useSummary();
+  const { refresh, data: summary } = useSummary();
   const month = todayLocal().slice(0, 7);
 
   const [kind, setKind] = useState("monthly");
@@ -54,14 +54,25 @@ export default function IncomePanel() {
 
     setBusy(true);
     try {
+      const before = summary && summary.budget;
       await api("/incomes", {
         method: "POST",
         body: { amount: amount.trim(), kind, source: source.trim(), receivedOn: date },
       });
-      setMessage(`Added ${rupees(Math.round(Number(amount) * 100), { exact: true })}.`);
+      const [, fresh] = await Promise.all([load(), refresh()]);
+      let text = `Added ${rupees(Math.round(Number(amount) * 100), { exact: true })}.`;
+      // New money pays off any overspending first, whatever the amount.
+      if (before && fresh && fresh.budget && before.overspendPaise > 0) {
+        const cleared = before.overspendPaise - fresh.budget.overspendPaise;
+        if (cleared > 0) text += ` ${rupees(cleared, { exact: true })} of it went to clear your overspending.`;
+        text +=
+          fresh.budget.overspendPaise > 0
+            ? ` You are still ${rupees(fresh.budget.overspendPaise, { exact: true })} over.`
+            : " You are no longer over budget.";
+      }
+      setMessage(text);
       setAmount("");
       setSource("");
-      await Promise.all([load(), refresh()]);
     } catch (err) {
       const f = err.fields || {};
       setErrors({ amount: f.amount, date: f.receivedOn });

@@ -9,13 +9,16 @@ const SummaryContext = createContext(null);
 export function SummaryProvider({ children }) {
   const [state, setState] = useState({ data: null, error: "", loading: true });
 
+  // Returns the new numbers (or null if they could not be loaded).
   const refresh = useCallback(async () => {
     try {
       const data = await api(`/summary?today=${todayLocal()}`);
       setState({ data, error: "", loading: false });
+      return data;
     } catch (err) {
       // Keep showing the old numbers if there are any, and say what went wrong.
       setState((s) => ({ data: s.data, error: err.message, loading: false }));
+      return null;
     }
   }, []);
 

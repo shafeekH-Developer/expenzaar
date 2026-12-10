@@ -37,7 +37,11 @@ def compute_budget(
 
     incomes:  [{"amountPaise", "receivedOn"}]   (only this month, up to today, count)
     bills:    [{"amountPaise", "active"}]       (active bills count in full)
-    expenses: [{"amountPaise", "spentOn"}]      (only this month, up to today, count)
+    expenses: [{"amountPaise", "spentOn", "isDue"?}]  (only this month, up to today, count)
+
+    A paid due ("isDue") is spent money like any other, so it lowers what is left this
+    month. It does not count against today's daily limit, which was fixed this morning:
+    it lowers tomorrow's limit instead.
     """
     days_in_month = monthrange(today.year, today.month)[1]
     days_left = days_in_month - today.day + 1  # includes today
@@ -53,7 +57,12 @@ def compute_budget(
         e for e in expenses if _same_month(e["spentOn"], today) and e["spentOn"] <= today
     ]
     spent_month = sum(e["amountPaise"] for e in month_expenses)
-    spent_today = sum(e["amountPaise"] for e in month_expenses if e["spentOn"] == today)
+    spent_today_all = sum(e["amountPaise"] for e in month_expenses if e["spentOn"] == today)
+    dues_today = sum(
+        e["amountPaise"] for e in month_expenses if e["spentOn"] == today and e.get("isDue")
+    )
+    dues_month = sum(e["amountPaise"] for e in month_expenses if e.get("isDue"))
+    spent_today = spent_today_all - dues_today  # what the daily limit is measured against
 
     # Money available to spend this month, before any spending.
     month_allowance = income - bills_total - saving_target_paise
@@ -61,12 +70,24 @@ def compute_budget(
 
     # The daily limit is fixed for the day: what was left this morning, shared over the
     # days remaining. It does not shrink as you spend today, so the red signal is steady.
-    left_this_morning = month_allowance - (spent_month - spent_today)
+    left_this_morning = month_allowance - (spent_month - spent_today_all)
     daily_limit = max(0, left_this_morning) // days_left
     today_left = daily_limit - spent_today
+    today_status = status_for(spent_today, daily_limit)
+    # If the whole month's money is already used up (for example after paying a big due),
+    # nothing is safe to spend today, whatever this morning's limit was.
+    if month_left <= 0:
+        today_left = 0
+        if month_left < 0 and spent_month > 0:
+            today_status = RED
+    else:
+        # What you can spend today can never be more than what is left in the whole month
+        # (for example after paying a big due today).
+        today_left = min(today_left, month_left)
 
     # Overspending: the extra comes out of savings (shown here, no records are changed).
-    overspend = max(0, spent_month - month_allowance)
+    # Only money actually spent can be an overspend: bills and the saving target alone are not.
+    overspend = max(0, min(spent_month, spent_month - month_allowance))
     covered = min(overspend, max(0, savings_balance_paise)) if cover_from_savings else 0
 
     return {
@@ -82,8 +103,10 @@ def compute_budget(
         "monthStatus": status_for(spent_month, month_allowance),
         "dailyLimitPaise": daily_limit,
         "spentTodayPaise": spent_today,
+        "duesPaidTodayPaise": dues_today,
+        "duesPaidMonthPaise": dues_month,
         "todayLeftPaise": today_left,
-        "todayStatus": status_for(spent_today, daily_limit),
+        "todayStatus": today_status,
         "overspendPaise": overspend,
         "coveredFromSavingsPaise": covered,
         "uncoveredPaise": overspend - covered,
