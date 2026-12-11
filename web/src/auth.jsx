@@ -25,7 +25,12 @@ export function AuthProvider({ children }) {
   }, []);
 
   const register = useCallback(async (name, email, password) => {
-    const data = await api("/auth/register", { method: "POST", body: { name, email, password } });
+    // The account is not logged in yet: a code was emailed and must be entered first.
+    return api("/auth/register", { method: "POST", body: { name, email, password } });
+  }, []);
+
+  const verifyEmail = useCallback(async (email, code) => {
+    const data = await api("/auth/verify-email", { method: "POST", body: { email, code } });
     setUser(data.user);
   }, []);
 
@@ -39,8 +44,8 @@ export function AuthProvider({ children }) {
   }, []);
 
   const value = useMemo(
-    () => ({ user, loading, login, register, logout, updateUser: setUser }),
-    [user, loading, login, register, logout]
+    () => ({ user, loading, login, register, verifyEmail, logout, updateUser: setUser }),
+    [user, loading, login, register, verifyEmail, logout]
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

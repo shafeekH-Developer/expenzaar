@@ -89,3 +89,19 @@ CREATE TABLE IF NOT EXISTS goals (
   created_at  TIMESTAMPTZ  NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS goals_user ON goals (user_id, position);
+
+-- Email codes. New accounts must confirm their email, and a forgotten password is reset
+-- with a code sent by email. Accounts that existed before this feature count as confirmed.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS email_verified BOOLEAN NOT NULL DEFAULT TRUE;
+
+CREATE TABLE IF NOT EXISTS email_codes (
+  id         SERIAL PRIMARY KEY,
+  email      VARCHAR(254) NOT NULL,
+  purpose    VARCHAR(10)  NOT NULL CHECK (purpose IN ('register', 'reset')),
+  code_hash  TEXT         NOT NULL,
+  attempts   SMALLINT     NOT NULL DEFAULT 0,
+  expires_at TIMESTAMPTZ  NOT NULL,
+  used_at    TIMESTAMPTZ,
+  created_at TIMESTAMPTZ  NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS email_codes_lookup ON email_codes (email, purpose, created_at);

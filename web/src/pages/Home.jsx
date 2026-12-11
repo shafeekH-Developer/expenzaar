@@ -1,7 +1,9 @@
 import { Link } from "react-router-dom";
 import AnimatedRupees from "../components/AnimatedRupees.jsx";
 import Meter from "../components/Meter.jsx";
-import { changeText, differenceText, rupees } from "../format.js";
+import { changeText, differenceText, rupees, todayLocal } from "../format.js";
+import { monthOnly, shiftMonth } from "./statement/months.js";
+import "./statement/statement.css";
 import { useSummary } from "../summary.jsx";
 
 const STATUS_WORDS = {
@@ -36,11 +38,31 @@ export default function Home() {
   const overLimit = overMonth && b.uncoveredPaise > 0;
   const heroStatus = usingSavings ? "amber" : b.todayStatus;
   const monthStatus = usingSavings ? "amber" : b.monthStatus;
+  // Over today's limit, but the month still has money: say so, and what tomorrow looks like.
+  const overTodayOnly = overToday && !overMonth && b.daysLeft > 1;
+  const tomorrowLimit = overTodayOnly ? Math.floor(b.monthLeftPaise / (b.daysLeft - 1)) : 0;
+  // Last month's statement: shown at the top during the first week of a month, until opened.
+  const today = todayLocal();
+  const lastMonth = shiftMonth(today.slice(0, 7), -1);
+  let statementSeen = false;
+  try {
+    statementSeen = localStorage.getItem(`statement-seen-${lastMonth}`) === "1";
+  } catch {
+    // Storage can be blocked. Then the banner just stays for the week.
+  }
+  const statementBanner = Number(today.slice(8, 10)) <= 7 && !statementSeen;
   const chipWords = (status) => (usingSavings ? "Using savings" : STATUS_WORDS[status]);
 
   return (
     <div className="stack">
       {error && <p className="banner banner-amber">{error} Showing your last numbers.</p>}
+
+      {statementBanner && (
+        <Link className="banner banner-amber statement-banner" to={`/statement?month=${lastMonth}`}>
+          <strong>Your {monthOnly(lastMonth)} statement is ready</strong>
+          See what you received, what you spent and where the money went.
+        </Link>
+      )}
 
       {b.incomePaise === 0 && (
         <section className="card notice">
@@ -84,6 +106,12 @@ export default function Home() {
               ? `This month's money is used up and your savings cannot cover the rest. You are ${rupees(b.uncoveredPaise)} over.`
               : `Spent ${rupees(b.spentTodayPaise, { exact: true })} of ${rupees(b.dailyLimitPaise)} today`}
         </p>
+        {overTodayOnly && (
+          <p className="hero-sub">
+            This month still has {rupees(b.monthLeftPaise)} left. Tomorrow's limit will be about{" "}
+            {rupees(tomorrowLimit)}.
+          </p>
+        )}
       </section>
 
       {/* This month. */}
@@ -134,6 +162,14 @@ export default function Home() {
           Over the limit: this month's money and your savings are both used up. You are{" "}
           {rupees(b.uncoveredPaise)} over budget and your savings cannot cover it.
         </p>
+      )}
+
+      {/* Last month's statement, always one tap away. */}
+      {!statementBanner && (
+        <Link className="card statement-card statement-link" to={`/statement?month=${lastMonth}`}>
+          <span className="statement-heading">{monthOnly(lastMonth)} statement</span>
+          <span className="statement-note">See where last month's money went.</span>
+        </Link>
       )}
 
       {/* Comparisons. */}

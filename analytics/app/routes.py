@@ -2,8 +2,9 @@ from flask import Blueprint, jsonify, request
 
 from .budget import compute_budget
 from .notifications import compute_notifications
-from .schemas import ValidationError, parse_summary
+from .schemas import ValidationError, parse_statement, parse_summary
 from .security import require_key
+from .statement import compute_statement
 from .trends import compute_trends
 
 bp = Blueprint("v1", __name__, url_prefix="/v1")
@@ -37,4 +38,25 @@ def summary():
         ),
         trends=compute_trends(today, data["expenses"]),
         notifications=compute_notifications(today, data["dues"]),
+    )
+
+
+@bp.post("/statement")
+@require_key
+def statement():
+    """One month's statement: what came in, what went out, and where it went."""
+    try:
+        data = parse_statement(request.get_json(silent=True))
+    except ValidationError as err:
+        return jsonify(error="Invalid data.", details=err.errors), 400
+
+    return jsonify(
+        compute_statement(
+            data["year"],
+            data["month"],
+            data["incomes"],
+            data["expenses"],
+            data["savings"],
+            data["previous_spent_paise"],
+        )
     )

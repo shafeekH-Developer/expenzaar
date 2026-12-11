@@ -6,7 +6,7 @@ from datetime import date
 DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 MAX_PAISE = 10**12  # 10,000 crore rupees: far above anything real
 MAX_ERRORS = 20
-MAX_ITEMS = {"incomes": 2000, "bills": 500, "expenses": 20000, "dues": 2000}
+MAX_ITEMS = {"incomes": 2000, "bills": 500, "expenses": 20000, "dues": 2000, "savings": 5000}
 
 
 class ValidationError(Exception):
@@ -81,6 +81,74 @@ def _each(payload, key, errors, build):
             continue
         out.append(build(item, path))
     return out
+
+
+MONTH_RE = re.compile(r"^(\d{4})-(\d{2})$")
+
+
+def _kind(value, path, errors):
+    if value not in ("deposit", "withdraw"):
+        errors.append(f"{path}: use deposit or withdraw")
+        return None
+    return value
+
+
+def parse_statement(payload):
+    """Checks the data for one monthly statement. Raises ValidationError if anything is wrong."""
+    if not isinstance(payload, dict):
+        raise ValidationError(["Send a JSON object."])
+
+    errors = []
+    year = month = None
+    match = MONTH_RE.match(payload.get("month")) if isinstance(payload.get("month"), str) else None
+    if match and 2000 <= int(match.group(1)) <= 2100 and 1 <= int(match.group(2)) <= 12:
+        year, month = int(match.group(1)), int(match.group(2))
+    else:
+        errors.append("month: use a month written as YYYY-MM")
+
+    previous = _paise(payload.get("previousSpentPaise"), "previousSpentPaise", errors)
+
+    incomes = _each(
+        payload,
+        "incomes",
+        errors,
+        lambda i, p: {
+            "amountPaise": _paise(i.get("amountPaise"), f"{p}.amountPaise", errors),
+            "receivedOn": _date(i.get("receivedOn"), f"{p}.receivedOn", errors),
+        },
+    )
+    expenses = _each(
+        payload,
+        "expenses",
+        errors,
+        lambda e, p: {
+            "amountPaise": _paise(e.get("amountPaise"), f"{p}.amountPaise", errors),
+            "category": _text(e.get("category"), f"{p}.category", errors, 40),
+            "spentOn": _date(e.get("spentOn"), f"{p}.spentOn", errors),
+        },
+    )
+    savings = _each(
+        payload,
+        "savings",
+        errors,
+        lambda s, p: {
+            "amountPaise": _paise(s.get("amountPaise"), f"{p}.amountPaise", errors),
+            "kind": _kind(s.get("kind"), f"{p}.kind", errors),
+            "entryOn": _date(s.get("entryOn"), f"{p}.entryOn", errors),
+        },
+    )
+
+    if errors:
+        raise ValidationError(errors)
+
+    return {
+        "year": year,
+        "month": month,
+        "previous_spent_paise": previous,
+        "incomes": incomes,
+        "expenses": expenses,
+        "savings": savings,
+    }
 
 
 def parse_summary(payload):

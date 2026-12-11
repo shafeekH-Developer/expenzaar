@@ -43,4 +43,25 @@ function validateLogin(body) {
   return { ok, values: { email, password } };
 }
 
-module.exports = { validateRegister, validateLogin };
+// A 6 digit code typed by the person (spaces are ignored).
+function cleanCode(value) {
+  return typeof value === "string" ? value.replace(/\s+/g, "") : "";
+}
+
+function isCode(value) {
+  return /^\d{6}$/.test(value);
+}
+
+function isEmail(value) {
+  return EMAIL_RE.test(value) && value.length <= 254;
+}
+
+module.exports = {
+  validateRegister,
+  validateLogin,
+  cleanEmail,
+  cleanCode,
+  isCode,
+  isEmail,
+  passwordError,
+};

@@ -1,0 +1,38 @@
+.link-btn {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  color: var(--accent, #7cf0b0);
+  text-decoration: underline;
+  cursor: pointer;
+}
+.link-btn:disabled {
+  color: inherit;
+  opacity: 0.55;
+  text-decoration: none;
+  cursor: default;
+}
+.auth-links {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0;
+  font-size: 0.9rem;
+}
+.code-input {
+  text-align: center;
+  font-size: 1.6rem;
+  letter-spacing: 0.5em;
+  padding-left: 0.5em;
+}
+.auth-note {
+  margin: 0;
+  font-size: 0.9rem;
+  opacity: 0.85;
+}
+.auth-ok {
+  margin: 0;
+  color: var(--good, #7cf0b0);
+  font-size: 0.9rem;
+}

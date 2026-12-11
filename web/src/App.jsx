@@ -3,10 +3,12 @@ import { AuthProvider, useAuth } from "./auth.jsx";
 import Layout from "./components/Layout.jsx";
 import AddExpense from "./pages/AddExpense.jsx";
 import Auth from "./pages/Auth.jsx";
+import ForgotPassword from "./pages/ForgotPassword.jsx";
 import Charts from "./pages/Charts.jsx";
 import Dues from "./pages/Dues.jsx";
 import Home from "./pages/Home.jsx";
 import Money from "./pages/Money.jsx";
+import Statement from "./pages/Statement.jsx";
 
 function Splash() {
   return <div className="splash" role="status" aria-label="Loading" />;
@@ -31,6 +33,7 @@ export default function App() {
     <AuthProvider>
       <Routes>
         <Route path="/login" element={<PublicOnly><Auth mode="login" /></PublicOnly>} />
+        <Route path="/forgot" element={<PublicOnly><ForgotPassword /></PublicOnly>} />
         <Route path="/register" element={<PublicOnly><Auth mode="register" /></PublicOnly>} />
 
         <Route element={<RequireAuth />}>
@@ -39,6 +42,7 @@ export default function App() {
           <Route path="money" element={<Money />} />
           <Route path="add" element={<AddExpense />} />
           <Route path="dues" element={<Dues />} />
+          <Route path="statement" element={<Statement />} />
         </Route>
 
         <Route path="*" element={<Navigate to="/" replace />} />
