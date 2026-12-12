@@ -16,12 +16,21 @@ function Frame() {
   const { user, logout } = useAuth();
   const { data } = useSummary();
   const notes = data ? data.notifications : null;
+  const first = user.name.split(" ")[0];
+  const hour = new Date().getHours();
+  const when = hour < 5 ? "Late night" : hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
 
   return (
     <div className="shell">
       <header className="topbar">
-        <div>
-          <p className="topbar-hello">Hello, {user.name.split(" ")[0]}</p>
+        <div className="topbar-who">
+          <span className="avatar" aria-hidden="true">
+            {first.charAt(0)}
+          </span>
+          <p className="topbar-hello">
+            <span className="topbar-when">{when}</span>
+            <span className="topbar-name">{first}</span>
+          </p>
         </div>
         <button className="icon-btn" onClick={logout} aria-label="Log out">
           <LogoutIcon />
