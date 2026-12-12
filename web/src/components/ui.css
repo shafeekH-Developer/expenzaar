@@ -48,3 +48,28 @@
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
+
+/* "Add to home screen" card on Home */
+.install-card {
+  display: grid;
+  gap: 12px;
+  padding: 16px 18px;
+}
+
+.install-title {
+  margin: 0 0 4px;
+  font-weight: 700;
+}
+
+.install-note {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+  line-height: 1.4;
+}
+
+.install-actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}

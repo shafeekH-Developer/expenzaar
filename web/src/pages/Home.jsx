@@ -6,6 +6,7 @@ import { useAuth } from "../auth.jsx";
 import { cycleMonth, daysIntoPeriod, periodName, shiftMonth } from "./statement/months.js";
 import "./statement/statement.css";
 import { useSummary } from "../summary.jsx";
+import InstallCard from "../install.jsx";
 
 const STATUS_WORDS = {
   green: "On track",
@@ -67,6 +68,8 @@ export default function Home() {
           See what you received, what you spent and where the money went.
         </Link>
       )}
+
+      <InstallCard />
 
       {b.incomePaise === 0 && (
         <section className="card notice">
