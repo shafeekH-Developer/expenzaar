@@ -98,7 +98,7 @@ export default function Home() {
           <span className={`chip chip-${heroStatus}`}>{chipWords(b.todayStatus)}</span>
         </div>
         <p className="hero-amount">
-          <AnimatedRupees paise={Math.abs(b.todayLeftPaise)} />
+          <AnimatedRupees paise={Math.abs(b.todayLeftPaise)} memo="hero" invert={overToday} />
         </p>
         <Meter
           value={b.spentTodayPaise}

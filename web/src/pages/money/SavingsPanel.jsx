@@ -3,6 +3,7 @@ import { api } from "../../api.js";
 import { useAuth } from "../../auth.jsx";
 import { isAmount, paiseToInput, rupees, todayLocal } from "../../format.js";
 import { useSummary } from "../../summary.jsx";
+import { useCash } from "../../cash.jsx";
 import Segmented from "../../components/Segmented.jsx";
 import AmountField from "../../components/AmountField.jsx";
 import TextField from "../../components/TextField.jsx";
@@ -16,6 +17,7 @@ const KINDS = [
 export default function SavingsPanel() {
   const { user, updateUser } = useAuth();
   const { refresh, data: summary } = useSummary();
+  const { fire } = useCash();
 
   const [balance, setBalance] = useState(null);
   const [entries, setEntries] = useState([]);
@@ -69,6 +71,7 @@ export default function SavingsPanel() {
         method: "POST",
         body: { amount: amount.trim(), kind, note: note.trim(), entryOn: todayLocal() },
       });
+      fire(kind === "deposit" ? "in" : "out", Math.round(Number(amount) * 100));
       setAmount("");
       setNote("");
       await Promise.all([load(), refresh()]);

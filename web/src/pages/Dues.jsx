@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { api } from "../api.js";
 import { daysBetween, isAmount, prettyDate, rupees, todayLocal } from "../format.js";
 import { useSummary } from "../summary.jsx";
+import { useCash } from "../cash.jsx";
 import AmountField from "../components/AmountField.jsx";
 import TextField from "../components/TextField.jsx";
 import DeleteButton from "../components/DeleteButton.jsx";
@@ -26,6 +27,7 @@ function level(days) {
 
 export default function Dues() {
   const { refresh, data: summary } = useSummary();
+  const { fire } = useCash();
   const today = todayLocal();
 
   const [title, setTitle] = useState("");
@@ -101,6 +103,7 @@ export default function Dues() {
     const before = summary && summary.budget;
     try {
       await api(`/dues/${due.id}/pay`, { method: "POST", body: { paidOn: today } });
+      fire("out", due.amountPaise);
       const [, fresh] = await Promise.all([load(), refresh()]);
       let text = `Paid ${due.title}: ${rupees(due.amountPaise, { exact: true })}.`;
       if (before && fresh && fresh.budget) {

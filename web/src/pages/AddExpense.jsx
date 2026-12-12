@@ -2,12 +2,14 @@ import { useCallback, useEffect, useState } from "react";
 import { api } from "../api.js";
 import { rupees, todayLocal } from "../format.js";
 import { useSummary } from "../summary.jsx";
+import { useCash } from "../cash.jsx";
 
 const CATEGORIES = ["food", "tea", "travel", "dress", "shopping", "health", "other"];
 const AMOUNT_RE = /^\d{1,9}(\.\d{1,2})?$/;
 
 export default function AddExpense() {
   const { data, refresh } = useSummary();
+  const { fire } = useCash();
 
   const [amount, setAmount] = useState("");
   const [category, setCategory] = useState("");
@@ -59,7 +61,9 @@ export default function AddExpense() {
         method: "POST",
         body: { amount: amount.trim(), category: chosen, note: note.trim(), spentOn: date },
       });
-      setMessage(`Added ${rupees(Math.round(Number(amount) * 100), { exact: true })} for ${chosen}.`);
+      const paise = Math.round(Number(amount) * 100);
+      fire("out", paise);
+      setMessage(`Added ${rupees(paise, { exact: true })} for ${chosen}.`);
       setAmount("");
       setNote("");
       // Keep the category and date: people often add several in a row.

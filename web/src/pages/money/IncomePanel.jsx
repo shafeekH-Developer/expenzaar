@@ -3,6 +3,7 @@ import { api } from "../../api.js";
 import { isAmount, rupees, todayLocal } from "../../format.js";
 import { useAuth } from "../../auth.jsx";
 import { useSummary } from "../../summary.jsx";
+import { useCash } from "../../cash.jsx";
 import Segmented from "../../components/Segmented.jsx";
 import AmountField from "../../components/AmountField.jsx";
 import TextField from "../../components/TextField.jsx";
@@ -24,6 +25,7 @@ const KINDS = [
 
 export default function IncomePanel() {
   const { refresh, data: summary } = useSummary();
+  const { fire } = useCash();
   const { user } = useAuth();
   const month = todayLocal().slice(0, 7);
 
@@ -71,7 +73,9 @@ export default function IncomePanel() {
         body: { amount: amount.trim(), kind, source: source.trim(), receivedOn: date },
       });
       const [, fresh] = await Promise.all([load(), refresh()]);
-      let text = `Added ${rupees(Math.round(Number(amount) * 100), { exact: true })}.`;
+      const paise = Math.round(Number(amount) * 100);
+      fire("in", paise);
+      let text = `Added ${rupees(paise, { exact: true })}.`;
       // New money pays off any overspending first, whatever the amount.
       if (before && fresh && fresh.budget && before.overspendPaise > 0) {
         const cleared = before.overspendPaise - fresh.budget.overspendPaise;

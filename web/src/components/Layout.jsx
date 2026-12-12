@@ -1,13 +1,16 @@
 import { NavLink, Outlet } from "react-router-dom";
 import { useAuth } from "../auth.jsx";
 import { SummaryProvider, useSummary } from "../summary.jsx";
+import { CashProvider } from "../cash.jsx";
 import { BellIcon, ChartIcon, HomeIcon, LogoutIcon, PlusIcon, WalletIcon } from "./Icons.jsx";
 
 // The signed-in frame: a header, the current screen, and the tab bar at the bottom.
 export default function Layout() {
   return (
     <SummaryProvider>
-      <Frame />
+      <CashProvider>
+        <Frame />
+      </CashProvider>
     </SummaryProvider>
   );
 }

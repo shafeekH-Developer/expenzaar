@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { api } from "../../api.js";
 import { isAmount, prettyDate, rupees, todayLocal } from "../../format.js";
 import { useSummary } from "../../summary.jsx";
+import { useCash } from "../../cash.jsx";
 import AmountField from "../../components/AmountField.jsx";
 import Meter from "../../components/Meter.jsx";
 import TextField from "../../components/TextField.jsx";
@@ -17,6 +18,7 @@ function monthsText(goal, target) {
 
 export default function GoalsPanel() {
   const { refresh, data: summary } = useSummary();
+  const { fire } = useCash();
   // Savings that already cover this month's overspending are not free for a goal.
   const reserved = summary && summary.budget ? summary.budget.coveredFromSavingsPaise : 0;
 
@@ -92,6 +94,7 @@ export default function GoalsPanel() {
         body: { boughtOn: todayLocal(), reserved },
       });
       await Promise.all([load(), refresh()]);
+      fire("out", goal.pricePaise);
       setMessage(`You bought ${goal.name}. ${rupees(goal.pricePaise, { exact: true })} was taken out of your savings.`);
     } catch (err) {
       setListError(err.message);
