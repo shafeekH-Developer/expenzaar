@@ -2,7 +2,8 @@ import { Link } from "react-router-dom";
 import AnimatedRupees from "../components/AnimatedRupees.jsx";
 import Meter from "../components/Meter.jsx";
 import { changeText, differenceText, rupees, todayLocal } from "../format.js";
-import { monthOnly, shiftMonth } from "./statement/months.js";
+import { useAuth } from "../auth.jsx";
+import { cycleMonth, daysIntoPeriod, periodName, shiftMonth } from "./statement/months.js";
 import "./statement/statement.css";
 import { useSummary } from "../summary.jsx";
 
@@ -14,6 +15,7 @@ const STATUS_WORDS = {
 
 export default function Home() {
   const { data, error, loading, refresh } = useSummary();
+  const { user } = useAuth();
 
   if (loading) return <div className="skeleton" role="status" aria-label="Loading your numbers" />;
 
@@ -41,16 +43,18 @@ export default function Home() {
   // Over today's limit, but the month still has money: say so, and what tomorrow looks like.
   const overTodayOnly = overToday && !overMonth && b.daysLeft > 1;
   const tomorrowLimit = overTodayOnly ? Math.floor(b.monthLeftPaise / (b.daysLeft - 1)) : 0;
-  // Last month's statement: shown at the top during the first week of a month, until opened.
+  // The last finished statement: shown at the top during the first week of a new period, until opened.
   const today = todayLocal();
-  const lastMonth = shiftMonth(today.slice(0, 7), -1);
+  const day = user.statementDay;
+  const current = cycleMonth(today, day);
+  const lastMonth = shiftMonth(current, -1); // named by the month the period started in
   let statementSeen = false;
   try {
     statementSeen = localStorage.getItem(`statement-seen-${lastMonth}`) === "1";
   } catch {
     // Storage can be blocked. Then the banner just stays for the week.
   }
-  const statementBanner = Number(today.slice(8, 10)) <= 7 && !statementSeen;
+  const statementBanner = daysIntoPeriod(today, current, day) <= 6 && !statementSeen;
   const chipWords = (status) => (usingSavings ? "Using savings" : STATUS_WORDS[status]);
 
   return (
@@ -59,7 +63,7 @@ export default function Home() {
 
       {statementBanner && (
         <Link className="banner banner-amber statement-banner" to={`/statement?month=${lastMonth}`}>
-          <strong>Your {monthOnly(lastMonth)} statement is ready</strong>
+          <strong>Your {periodName(lastMonth, day)} statement is ready</strong>
           See what you received, what you spent and where the money went.
         </Link>
       )}
@@ -167,8 +171,8 @@ export default function Home() {
       {/* Last month's statement, always one tap away. */}
       {!statementBanner && (
         <Link className="card statement-card statement-link" to={`/statement?month=${lastMonth}`}>
-          <span className="statement-heading">{monthOnly(lastMonth)} statement</span>
-          <span className="statement-note">See where last month's money went.</span>
+          <span className="statement-heading">{periodName(lastMonth, day)} statement</span>
+          <span className="statement-note">See where your money went last time.</span>
         </Link>
       )}
 

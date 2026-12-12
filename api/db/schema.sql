@@ -105,3 +105,11 @@ CREATE TABLE IF NOT EXISTS email_codes (
   created_at TIMESTAMPTZ  NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS email_codes_lookup ON email_codes (email, purpose, created_at);
+
+-- First-login questions. pay_type and salary_range are only used to make suggestions.
+-- statement_day is the day your statement period starts (the 13th means 13th to 12th).
+-- onboarded_at is empty until the person has answered, or skipped, the questions.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS pay_type VARCHAR(10) CHECK (pay_type IS NULL OR pay_type IN ('monthly', 'daily'));
+ALTER TABLE users ADD COLUMN IF NOT EXISTS salary_range VARCHAR(12);
+ALTER TABLE users ADD COLUMN IF NOT EXISTS statement_day SMALLINT NOT NULL DEFAULT 1 CHECK (statement_day BETWEEN 1 AND 28);
+ALTER TABLE users ADD COLUMN IF NOT EXISTS onboarded_at TIMESTAMPTZ;

@@ -1,0 +1,24 @@
+// A statement period ("pay cycle") that starts on the same day each month.
+// Day 13 and month "2026-12" is 13 December to 12 January. Day 1 is the calendar month.
+// The day is 1 to 28, so every month has it.
+
+const pad = (n) => String(n).padStart(2, "0");
+
+// "2026-01" moved by a number of months.
+function shiftMonth(month, delta) {
+  const [y, m] = month.split("-").map(Number);
+  const index = y * 12 + (m - 1) + delta;
+  return `${Math.floor(index / 12)}-${pad((index % 12) + 1)}`;
+}
+
+// { start, end, last }: start and last are the first and last day included; end is the day after
+// (use it with "< end" in SQL).
+function cycleRange(month, day) {
+  const start = `${month}-${pad(day)}`;
+  const end = `${shiftMonth(month, 1)}-${pad(day)}`;
+  const lastDate = new Date(`${end}T00:00:00Z`);
+  lastDate.setUTCDate(lastDate.getUTCDate() - 1);
+  return { start, end, last: lastDate.toISOString().slice(0, 10) };
+}
+
+module.exports = { cycleRange, shiftMonth };

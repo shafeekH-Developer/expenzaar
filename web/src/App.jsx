@@ -8,6 +8,7 @@ import Charts from "./pages/Charts.jsx";
 import Dues from "./pages/Dues.jsx";
 import Home from "./pages/Home.jsx";
 import Money from "./pages/Money.jsx";
+import Welcome from "./pages/Welcome.jsx";
 import Statement from "./pages/Statement.jsx";
 
 function Splash() {
@@ -18,7 +19,17 @@ function Splash() {
 function RequireAuth() {
   const { user, loading } = useAuth();
   if (loading) return <Splash />;
-  return user ? <Layout /> : <Navigate to="/login" replace />;
+  if (!user) return <Navigate to="/login" replace />;
+  // Someone who has not answered the first-login questions yet goes there first.
+  return user.onboarded ? <Layout /> : <Navigate to="/welcome" replace />;
+}
+
+// The first-login questions. Only for a signed-in person who has not answered them.
+function Onboarding() {
+  const { user, loading } = useAuth();
+  if (loading) return <Splash />;
+  if (!user) return <Navigate to="/login" replace />;
+  return user.onboarded ? <Navigate to="/" replace /> : <Welcome />;
 }
 
 // Login and register. Someone already signed in goes straight to the app.
@@ -35,6 +46,8 @@ export default function App() {
         <Route path="/login" element={<PublicOnly><Auth mode="login" /></PublicOnly>} />
         <Route path="/forgot" element={<PublicOnly><ForgotPassword /></PublicOnly>} />
         <Route path="/register" element={<PublicOnly><Auth mode="register" /></PublicOnly>} />
+
+        <Route path="/welcome" element={<Onboarding />} />
 
         <Route element={<RequireAuth />}>
           <Route index element={<Home />} />

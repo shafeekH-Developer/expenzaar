@@ -1,11 +1,21 @@
 import { useCallback, useEffect, useState } from "react";
 import { api } from "../../api.js";
 import { isAmount, rupees, todayLocal } from "../../format.js";
+import { useAuth } from "../../auth.jsx";
 import { useSummary } from "../../summary.jsx";
 import Segmented from "../../components/Segmented.jsx";
 import AmountField from "../../components/AmountField.jsx";
 import TextField from "../../components/TextField.jsx";
 import DeleteButton from "../../components/DeleteButton.jsx";
+
+// What the person chose on the first-login screen. Only a hint under the amount.
+const RANGE_TEXT = {
+  u15: "under ₹15,000",
+  "15-30": "₹15,000 to ₹30,000",
+  "30-50": "₹30,000 to ₹50,000",
+  "50-100": "₹50,000 to ₹1,00,000",
+  "100+": "above ₹1,00,000",
+};
 
 const KINDS = [
   { value: "monthly", label: "Monthly salary" },
@@ -14,6 +24,7 @@ const KINDS = [
 
 export default function IncomePanel() {
   const { refresh, data: summary } = useSummary();
+  const { user } = useAuth();
   const month = todayLocal().slice(0, 7);
 
   const [kind, setKind] = useState("monthly");
@@ -109,6 +120,9 @@ export default function IncomePanel() {
           onChange={setAmount}
           error={errors.amount}
         />
+        {kind === "monthly" && RANGE_TEXT[user.salaryRange] && (
+          <p className="field-hint">You said you earn {RANGE_TEXT[user.salaryRange]} a month.</p>
+        )}
         {kind === "daily" && (
           <p className="field-hint">Add one entry for each day you are paid.</p>
         )}

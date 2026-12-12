@@ -5,21 +5,27 @@ Plain functions, no Flask. All money is whole paise. Dates are datetime.date obj
 
 from calendar import monthrange
 from collections import defaultdict
+from datetime import date
 
 from .trends import _change_percent
 
 
-def compute_statement(year, month, incomes, expenses, savings, previous_spent_paise):
+def compute_statement(year, month, incomes, expenses, savings, previous_spent_paise, start=None, end=None):
     """incomes: [{"amountPaise", "receivedOn"}]
     expenses: [{"amountPaise", "category", "spentOn"}]   (paid dues count as spending)
     savings:  [{"amountPaise", "kind": "deposit" | "withdraw", "entryOn"}]
 
-    Anything dated outside the month is ignored, so a wrong row can never leak in.
+    The period is the calendar month, unless start and end (both included) are given: then it is
+    that pay cycle, for example 13 December to 12 January. "month" is the month it starts in.
+    Anything dated outside the period is ignored, so a wrong row can never leak in.
     """
-    days_in_month = monthrange(year, month)[1]
+    if start is None or end is None:
+        start = date(year, month, 1)
+        end = date(year, month, monthrange(year, month)[1])
+    days_in_month = (end - start).days + 1
 
     def in_month(d):
-        return d.year == year and d.month == month
+        return start <= d <= end
 
     received = sum(i["amountPaise"] for i in incomes if in_month(i["receivedOn"]))
 
@@ -51,7 +57,9 @@ def compute_statement(year, month, incomes, expenses, savings, previous_spent_pa
 
     return {
         "month": f"{year:04d}-{month:02d}",
-        "daysInMonth": days_in_month,
+        "startDate": start.isoformat(),
+        "endDate": end.isoformat(),
+        "daysInMonth": days_in_month,  # the number of days in the period, whatever its start
         "hasData": bool(received or spent or deposited or withdrawn),
         "receivedPaise": received,
         "spentPaise": spent,

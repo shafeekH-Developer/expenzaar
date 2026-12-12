@@ -108,6 +108,14 @@ def parse_statement(payload):
 
     previous = _paise(payload.get("previousSpentPaise"), "previousSpentPaise", errors)
 
+    # A pay cycle: start and end must come together, end not before start, at most 62 days.
+    start = end = None
+    if payload.get("start") is not None or payload.get("end") is not None:
+        start = _date(payload.get("start"), "start", errors)
+        end = _date(payload.get("end"), "end", errors)
+        if start and end and not 0 <= (end - start).days < 62:
+            errors.append("end: must be on or after start, and within 62 days")
+
     incomes = _each(
         payload,
         "incomes",
@@ -145,6 +153,8 @@ def parse_statement(payload):
         "year": year,
         "month": month,
         "previous_spent_paise": previous,
+        "start": start,
+        "end": end,
         "incomes": incomes,
         "expenses": expenses,
         "savings": savings,

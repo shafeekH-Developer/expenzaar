@@ -15,6 +15,7 @@ const { setAuthCookie, clearAuthCookie, requireAuth } = require("../middleware/a
 const { issueCode, checkCode } = require("../codes");
 const { sendMail, MailError } = require("../mailer");
 const { codeEmail } = require("../emails");
+const { USER_COLUMNS, publicUser } = require("../user");
 
 const router = express.Router();
 
@@ -51,19 +52,6 @@ const codeLimiter = rateLimit({
   legacyHeaders: false,
   message: { error: "Too many attempts. Please wait a few minutes and try again." },
 });
-
-function publicUser(row) {
-  return {
-    id: row.id,
-    name: row.name,
-    email: row.email,
-    monthlySavingTargetPaise: Number(row.monthly_saving_target_paise),
-    coverOverspendFromSavings: row.cover_overspend_from_savings,
-  };
-}
-
-const USER_COLUMNS =
-  "id, name, email, monthly_saving_target_paise, cover_overspend_from_savings, email_verified";
 
 // Makes a code and emails it. Returns false when it was asked for too soon (nothing is sent).
 // Throws MailError if the email could not be sent.

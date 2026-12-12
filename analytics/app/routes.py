@@ -58,5 +58,7 @@ def statement():
             data["expenses"],
             data["savings"],
             data["previous_spent_paise"],
+            start=data["start"],
+            end=data["end"],
         )
     )

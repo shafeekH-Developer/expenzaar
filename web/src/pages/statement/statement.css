@@ -79,3 +79,35 @@
   color: inherit;
   text-decoration: none;
 }
+
+/* Choosing the statement day */
+.day-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+}
+
+.day-btn {
+  min-width: 0;
+  padding: 8px 0;
+  text-align: center;
+  border-radius: 12px;
+}
+
+/* First-login questions */
+.welcome-block {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 14px;
+  padding: 16px 18px;
+}
+
+.welcome-skip {
+  display: block;
+  margin: 12px auto 0;
+}
+
+/* Pay bands keep their capital letters (chips are capitalised by default). */
+.range-btn {
+  text-transform: none;
+}
