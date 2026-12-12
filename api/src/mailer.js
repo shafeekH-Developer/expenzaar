@@ -12,7 +12,7 @@ async function sendMail({ to, subject, text, html }) {
 
   if (!key) {
     if (process.env.NODE_ENV === "production") throw new MailError("BREVO_API_KEY is missing");
-    outbox.push({ to, subject, text });
+    outbox.push({ to, subject, text, html });
     if (process.env.NODE_ENV !== "test") {
       console.log(`\n[mail not sent: no BREVO_API_KEY] to ${to}\n${subject}\n${text}\n`);
     }

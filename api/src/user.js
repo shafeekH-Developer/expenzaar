@@ -11,6 +11,7 @@ const USER_COLUMNS = [
   "salary_range",
   "statement_day",
   "onboarded_at",
+  "statement_email",
 ].join(", ");
 
 // The monthly pay bands shown on the first-login screen. The stored text is the key.
@@ -33,6 +34,7 @@ function publicUser(row) {
     salaryRange: row.salary_range || null,
     statementDay: Number(row.statement_day),
     onboarded: Boolean(row.onboarded_at),
+    statementEmail: row.statement_email !== false,
   };
 }
 

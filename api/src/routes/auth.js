@@ -29,7 +29,7 @@ const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).cat
 
 const registerLimiter = rateLimit({
   windowMs: 60 * 60 * 1000,
-  limit: 20,
+  limit: process.env.NODE_ENV === "test" ? 10000 : 20, // tests sign up many people from one address
   standardHeaders: true,
   legacyHeaders: false,
   message: { error: "Too many sign-up attempts. Please try again later." },

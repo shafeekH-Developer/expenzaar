@@ -21,4 +21,17 @@ function cycleRange(month, day) {
   return { start, end, last: lastDate.toISOString().slice(0, 10) };
 }
 
-module.exports = { cycleRange, shiftMonth };
+// Which period is this date in? It is named by the month it starts in.
+// ("2026-12-20", 13) -> "2026-12"; ("2027-01-05", 13) -> "2026-12".
+function cycleMonth(today, day) {
+  const month = today.slice(0, 7);
+  return Number(today.slice(8, 10)) >= day ? month : shiftMonth(month, -1);
+}
+
+// How many days into its period is this date? (0 on the first day.)
+function daysIntoCycle(today, month, day) {
+  const toUtc = (iso) => Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10));
+  return Math.round((toUtc(today) - toUtc(`${month}-${pad(day)}`)) / 86400000);
+}
+
+module.exports = { cycleRange, shiftMonth, cycleMonth, daysIntoCycle };

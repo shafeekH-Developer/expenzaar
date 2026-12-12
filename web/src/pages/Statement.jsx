@@ -70,7 +70,7 @@ export default function Statement() {
       {!data && !error && <div className="skeleton" role="status" aria-label="Loading your statement" />}
       {data && <Body s={data} thisMonth={thisMonth} day={day} />}
 
-      <DayCard day={day} onSaved={updateUser} />
+      <DayCard day={day} emailOn={user.statementEmail} onSaved={updateUser} />
     </section>
   );
 }
@@ -207,8 +207,8 @@ function Body({ s, thisMonth, day }) {
   );
 }
 
-// Shows when the statement starts, and lets the person change it.
-function DayCard({ day, onSaved }) {
+// Shows when the statement starts, and lets the person change it or turn the emails on or off.
+function DayCard({ day, emailOn, onSaved }) {
   const [open, setOpen] = useState(false);
   const [value, setValue] = useState(day);
   const [busy, setBusy] = useState(false);
@@ -228,6 +228,17 @@ function DayCard({ day, onSaved }) {
     }
   }
 
+  async function toggleEmail(event) {
+    const next = event.target.checked;
+    setError("");
+    try {
+      const res = await api("/settings", { method: "PATCH", body: { statementEmail: next } });
+      onSaved(res.user);
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
   return (
     <section className="card statement-card" aria-label="Statement day">
       <h3 className="statement-heading">Statement day</h3>
@@ -237,6 +248,10 @@ function DayCard({ day, onSaved }) {
           : `Your statement runs from the ${ordinal(day)} to the ${ordinal(day - 1)} of the next month.`}{" "}
         Home and your daily limit still follow the calendar month.
       </p>
+      <label className="check-row">
+        <input type="checkbox" checked={emailOn} onChange={toggleEmail} />
+        <span>Email me my statement when a period ends</span>
+      </label>
       {open ? (
         <>
           <StatementDay value={value} onChange={setValue} />
@@ -260,6 +275,11 @@ function DayCard({ day, onSaved }) {
         >
           Change day
         </button>
+      )}
+      {!open && error && (
+        <p className="form-error" role="alert">
+          {error}
+        </p>
       )}
     </section>
   );

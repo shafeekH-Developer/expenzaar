@@ -1,0 +1,29 @@
+# Sends statement emails. Render's free plan has no scheduler, so GitHub runs this once a day
+# at 09:00 India time (03:30 UTC) and asks the API to send whatever is due.
+# Needs two repository secrets: API_URL (https://expenzaar-api.onrender.com) and CRON_SECRET.
+name: Send statement emails
+
+on:
+  schedule:
+    - cron: "30 3 * * *"
+  workflow_dispatch: # lets you run it by hand from the Actions tab
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Ask the API to send due statements
+        env:
+          API_URL: ${{ secrets.API_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          if [ -z "$API_URL" ] || [ -z "$CRON_SECRET" ]; then
+            echo "Add the API_URL and CRON_SECRET repository secrets first."
+            exit 1
+          fi
+          # The free Render services sleep, so the first try can take a minute. Try a few times.
+          curl --fail-with-body --silent --show-error \
+            --retry 3 --retry-delay 30 --retry-all-errors --max-time 280 \
+            -X POST -H "X-Job-Key: $CRON_SECRET" \
+            "$API_URL/api/jobs/send-statements"

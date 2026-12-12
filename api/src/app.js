@@ -15,6 +15,7 @@ const summaryRoutes = require("./routes/summary");
 const historyRoutes = require("./routes/history");
 const goalRoutes = require("./routes/goals");
 const statementRoutes = require("./routes/statement");
+const jobRoutes = require("./routes/jobs");
 
 const app = express();
 
@@ -62,6 +63,7 @@ app.use("/api/summary", summaryRoutes);
 app.use("/api/history", historyRoutes);
 app.use("/api/goals", goalRoutes);
 app.use("/api/statement", statementRoutes);
+app.use("/api", jobRoutes); // /api/jobs/send-statements and /api/unsubscribe
 
 // Unknown routes
 app.use((req, res) => {

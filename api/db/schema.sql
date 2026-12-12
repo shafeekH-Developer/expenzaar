@@ -113,3 +113,14 @@ ALTER TABLE users ADD COLUMN IF NOT EXISTS pay_type VARCHAR(10) CHECK (pay_type 
 ALTER TABLE users ADD COLUMN IF NOT EXISTS salary_range VARCHAR(12);
 ALTER TABLE users ADD COLUMN IF NOT EXISTS statement_day SMALLINT NOT NULL DEFAULT 1 CHECK (statement_day BETWEEN 1 AND 28);
 ALTER TABLE users ADD COLUMN IF NOT EXISTS onboarded_at TIMESTAMPTZ;
+
+-- Statement emails. statement_email is the opt-out switch. statement_emails records which
+-- period was already emailed to whom, so each statement is sent only once.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS statement_email BOOLEAN NOT NULL DEFAULT TRUE;
+
+CREATE TABLE IF NOT EXISTS statement_emails (
+  user_id      INTEGER     NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  period_month CHAR(7)     NOT NULL,
+  sent_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (user_id, period_month)
+);
