@@ -15,10 +15,21 @@ const STATUS_WORDS = {
 };
 
 export default function Home() {
-  const { data, error, loading, refresh } = useSummary();
+  const { data, error, loading, waking, refresh } = useSummary();
   const { user } = useAuth();
 
-  if (loading) return <div className="skeleton" role="status" aria-label="Loading your numbers" />;
+  if (loading) {
+    return (
+      <>
+        <div className="skeleton" role="status" aria-label="Loading your numbers" />
+        {waking && (
+          <p className="muted" style={{ margin: "12px 4px 0", textAlign: "center" }}>
+            Waking up the server. This can take up to a minute the first time.
+          </p>
+        )}
+      </>
+    );
+  }
 
   if (!data) {
     return (
