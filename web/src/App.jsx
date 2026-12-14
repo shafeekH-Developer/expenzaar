@@ -10,6 +10,7 @@ import Home from "./pages/Home.jsx";
 import Money from "./pages/Money.jsx";
 import Welcome from "./pages/Welcome.jsx";
 import Statement from "./pages/Statement.jsx";
+import Settings from "./pages/Settings.jsx";
 
 function Splash() {
   return <div className="splash" role="status" aria-label="Loading" />;
@@ -56,6 +57,7 @@ export default function App() {
           <Route path="add" element={<AddExpense />} />
           <Route path="dues" element={<Dues />} />
           <Route path="statement" element={<Statement />} />
+          <Route path="settings" element={<Settings />} />
         </Route>
 
         <Route path="*" element={<Navigate to="/" replace />} />

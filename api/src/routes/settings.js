@@ -1,4 +1,6 @@
 const express = require("express");
+const bcrypt = require("bcryptjs");
+const rateLimit = require("express-rate-limit");
 const pool = require("../db");
 const { requireAuth } = require("../middleware/auth");
 const { wrap, badRequest } = require("../http");
@@ -7,6 +9,16 @@ const { USER_COLUMNS, SALARY_RANGES, publicUser } = require("../user");
 
 const router = express.Router();
 router.use(requireAuth);
+
+// Starting over deletes everything, so a wrong password is limited like a wrong login.
+const resetLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: process.env.NODE_ENV === "test" ? 10000 : 5,
+  skipSuccessfulRequests: true, // only wrong passwords count
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: "Too many tries. Please wait 15 minutes and try again." },
+});
 
 // PATCH /api/settings
 //   { monthlySavingTarget?, coverOverspendFromSavings?,
@@ -81,6 +93,64 @@ router.patch(
       [req.userId, target, cover, payType, rangeGiven, range, day, b.onboarded === true, emailOn]
     );
     res.json({ user: publicUser(rows[0]) });
+  })
+);
+
+// Runs several queries as one unit: all of them happen, or none of them.
+async function inTransaction(work) {
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const result = await work(client);
+    await client.query("COMMIT");
+    return result;
+  } catch (err) {
+    await client.query("ROLLBACK").catch(() => {});
+    throw err;
+  } finally {
+    client.release();
+  }
+}
+
+// POST /api/settings/reset   { password }
+// "Start over": clears everything the person added (income, bills, spending, savings, dues,
+// goals and the statement history) and puts the settings back to how a new account starts,
+// so the first-login questions come up again. The name, email and password stay, so there
+// is no need to make a new account. The password is asked for because this cannot be undone.
+router.post(
+  "/reset",
+  resetLimiter,
+  wrap(async (req, res) => {
+    const password = req.body && typeof req.body.password === "string" ? req.body.password : "";
+    if (!password) return badRequest(res, { password: "Enter your password to confirm." });
+
+    const found = await pool.query("SELECT password_hash FROM users WHERE id = $1", [req.userId]);
+    if (!found.rows[0]) return res.status(401).json({ error: "Please log in again." });
+    if (!(await bcrypt.compare(password, found.rows[0].password_hash))) {
+      return badRequest(res, { password: "That is not your password." });
+    }
+
+    const user = await inTransaction(async (client) => {
+      // Spending first: paid dues point at their expense.
+      for (const table of ["expenses", "incomes", "bills", "savings_entries", "dues", "goals", "statement_emails"]) {
+        await client.query(`DELETE FROM ${table} WHERE user_id = $1`, [req.userId]);
+      }
+      const { rows } = await client.query(
+        `UPDATE users
+            SET monthly_saving_target_paise = 0,
+                cover_overspend_from_savings = TRUE,
+                pay_type = NULL,
+                salary_range = NULL,
+                statement_day = 1,
+                onboarded_at = NULL,
+                statement_email = TRUE
+          WHERE id = $1
+          RETURNING ${USER_COLUMNS}`,
+        [req.userId]
+      );
+      return rows[0];
+    });
+    res.json({ user: publicUser(user) });
   })
 );
 

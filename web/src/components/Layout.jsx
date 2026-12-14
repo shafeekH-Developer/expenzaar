@@ -3,6 +3,7 @@ import { useAuth } from "../auth.jsx";
 import { SummaryProvider, useSummary } from "../summary.jsx";
 import { CashProvider } from "../cash.jsx";
 import { BellIcon, ChartIcon, HomeIcon, LogoutIcon, PlusIcon, WalletIcon } from "./Icons.jsx";
+import "../pages/settings.css";
 
 // The signed-in frame: a header, the current screen, and the tab bar at the bottom.
 export default function Layout() {
@@ -27,9 +28,11 @@ function Frame() {
     <div className="shell">
       <header className="topbar">
         <div className="topbar-who">
-          <span className="avatar" aria-hidden="true">
-            {first.charAt(0)}
-          </span>
+          <NavLink to="/settings" className="avatar-link" aria-label="Account and settings">
+            <span className="avatar" aria-hidden="true">
+              {first.charAt(0)}
+            </span>
+          </NavLink>
           <p className="topbar-hello">
             <span className="topbar-when">{when}</span>
             <span className="topbar-name">{first}</span>
